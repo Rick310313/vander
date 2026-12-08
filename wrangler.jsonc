@@ -8,7 +8,7 @@
   // Fotos, logos e PDFs enviados pelo site ficam neste bucket R2.
   "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "ffmte-uploads" }],
   // Banco de dados D1. Troque database_id pelo ID do banco "ffmte-db" (Cloudflare → D1 → ffmte-db).
-  "d1_databases": [{ "binding": "DB", "database_name": "ffmte-db", "database_id": "COLE_AQUI_O_DATABASE_ID", "migrations_dir": "migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "ffmte-db", "database_id": "3e7c1527-3442-489a-aa93-d39ca4f83fff", "migrations_dir": "migrations" }],
   // Mantém as variáveis (SITE_URL, ADMIN_EMAIL…) cadastradas no painel da Cloudflare a cada deploy.
   "keep_vars": true,
   "observability": { "enabled": true }
