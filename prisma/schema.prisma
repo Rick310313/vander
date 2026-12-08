@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// PostgreSQL (ex.: Neon, Supabase ou Vercel Postgres). Defina DATABASE_URL.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// role: ADMIN | EQUIPE | DIRETORIA | PROFESSOR | ALUNO
+// status: PENDENTE | ATIVO | INATIVO | RECUSADO
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("ALUNO")
+  cargo        String?   // ex.: "Secretária", "Diretor técnico"
+  permissions  String    @default("") // lista separada por vírgula (só para EQUIPE/DIRETORIA)
+  status       String    @default("PENDENTE")
+  mustChangePassword Boolean @default(false)
+  memberNumber Int?      @unique
+  cpf          String?   @unique // só números; também serve de login
+  photoUrl     String?   // foto do filiado (enviada no cadastro)
+  graduationTitle String? // graduação informada pelo professor (ex.: "Grão Mestre")
+  phone        String?
+  birthDate    DateTime?
+  city         String?
+  academyId    String?
+  academy      Academy?  @relation("AcademyMembers", fields: [academyId], references: [id])
+  graduationId String?
+  graduation   Graduation? @relation(fields: [graduationId], references: [id])
+  ownedAcademies Academy[] @relation("AcademyOwner")
+  sessions     Session[]
+  registrations EventRegistration[]
+  gradRequests  GraduationRequest[] @relation("Student")
+  gradRequested GraduationRequest[] @relation("Professor")
+  payments     Payment[]
+  results      Result[]
+  createdAt    DateTime  @default(now())
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model Academy {
+  id        String  @id @default(cuid())
+  name      String
+  city      String
+  address   String?
+  instagram String?
+  logoUrl   String?
+  status    String  @default("PENDENTE")
+  ownerId   String?
+  owner     User?   @relation("AcademyOwner", fields: [ownerId], references: [id])
+  members   User[]  @relation("AcademyMembers")
+  createdAt DateTime @default(now())
+}
+
+model Graduation {
+  id          String  @id @default(cuid())
+  order       Int     @unique
+  name        String  // ex.: "Prajied Branca"
+  color       String  // cor principal (hex)
+  color2      String? // segunda cor para prajieds bicolores
+  color3      String? // terceira cor (ex.: grão-mestre vermelha, preta e branca)
+  minMonths   Int     @default(3)
+  minAge      Int?
+  description String?
+  curriculum  String? // conteúdo técnico exigido (vem do gradebook)
+  users       User[]
+}
+
+model GraduationRequest {
+  id           String   @id @default(cuid())
+  studentId    String
+  student      User     @relation("Student", fields: [studentId], references: [id], onDelete: Cascade)
+  professorId  String
+  professor    User     @relation("Professor", fields: [professorId], references: [id])
+  toGraduationId String
+  status       String   @default("PENDENTE") // PENDENTE | APROVADO | RECUSADO
+  examDate     DateTime?
+  notes        String?
+  createdAt    DateTime @default(now())
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  type        String   // CAMPEONATO | GRADUACAO | SEMINARIO | CURSO | REUNIAO
+  date        DateTime
+  location    String
+  description String?
+  imageUrl    String?
+  fee         Float?
+  registrationOpen Boolean @default(true)
+  published   Boolean  @default(true)
+  registrations EventRegistration[]
+  results     Result[]
+  createdAt   DateTime @default(now())
+}
+
+model EventRegistration {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  String?
+  status    String   @default("PENDENTE") // PENDENTE | CONFIRMADA | CANCELADA
+  createdAt DateTime @default(now())
+  @@unique([eventId, userId])
+}
+
+model Result {
+  id          String  @id @default(cuid())
+  eventId     String
+  event       Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?   @relation(fields: [userId], references: [id])
+  athleteName String
+  academyName String?
+  category    String
+  position    Int
+  points      Int     @default(0)
+}
+
+model News {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  excerpt     String
+  body        String
+  imageUrl    String?
+  category    String   @default("Notícia")
+  published   Boolean  @default(true)
+  publishedAt DateTime @default(now())
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   @default("ANUIDADE") // ANUIDADE | GRADUACAO | EVENTO
+  reference String   // ex.: "2026"
+  amount    Float
+  status    String   @default("ABERTO") // ABERTO | PAGO | ISENTO
+  paidAt    DateTime?
+  createdAt DateTime @default(now())
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  title     String
+  kind      String   // ATA | RELATORIO | COMUNICADO | REGULAMENTO
+  url       String?
+  body      String?
+  restricted Boolean @default(true) // true = só diretoria/gestão
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+}
+
+// Textos e contatos editáveis do site (Gestão → Configurações do site)
+model SiteSetting {
+  key   String @id
+  value String
+}

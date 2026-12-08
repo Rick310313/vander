@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ffmte-site",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Fotos, logos e PDFs enviados pelo site ficam neste bucket R2.
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "ffmte-uploads" }],
+  "observability": { "enabled": true }
+}
