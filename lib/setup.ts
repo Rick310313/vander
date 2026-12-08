@@ -28,7 +28,9 @@ export async function ensureSetup() {
     const email = process.env.ADMIN_EMAIL?.toLowerCase().trim();
     const pass = process.env.ADMIN_PASSWORD;
     if (email && pass) {
-      await db.user.create({ data: { email, name: process.env.ADMIN_NAME || "Presidente FFMTE", cargo: "Presidente", role: "ADMIN", status: "ATIVO", mustChangePassword: true, passwordHash: await bcrypt.hash(pass, 10) } }).catch(() => {});
+      const cpf = process.env.ADMIN_CPF?.replace(/\D/g, "") || null; // permite entrar também pelo CPF
+      const grad = await db.graduation.findFirst({ where: { name: { contains: "Grão-Mestre" } } });
+      await db.user.create({ data: { email, cpf, graduationId: grad?.id ?? null, name: process.env.ADMIN_NAME || "Presidente FFMTE", cargo: "Presidente", role: "ADMIN", status: "ATIVO", mustChangePassword: true, passwordHash: await bcrypt.hash(pass, 10) } }).catch(() => {});
       adminOk = true;
     }
   }
