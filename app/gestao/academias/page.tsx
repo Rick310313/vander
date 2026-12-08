@@ -17,7 +17,7 @@ function Form({ a, profs }: { a?: A; profs: { id: string; name: string }[] }) {
 }
 export default async function P() {
   await requireModule("academias");
-  const [list, profs] = await Promise.all([db.academy.findMany({ orderBy: [{ status: "desc" }, { name: "asc" }], include: { _count: { select: { members: true } } } }), db.user.findMany({ where: { role: "PROFESSOR" }, select: { id: true, name: true }, orderBy: { name: "asc" } })]);
+  const [list, profs] = await Promise.all([db.academy.findMany({ orderBy: [{ status: "desc" }, { name: "asc" }], include: { _count: { select: { members: true } } } }), db.user.findMany({ where: { role: { in: ["PROFESSOR", "ADMIN", "DIRETORIA"] }, status: { not: "INATIVO" } }, select: { id: true, name: true }, orderBy: { name: "asc" } })]);
   return (
     <>
       <h1>Academias</h1><p className="muted">Só academias com situação “Ativo” aparecem no site público.</p>
