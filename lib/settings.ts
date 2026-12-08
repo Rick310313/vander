@@ -22,8 +22,8 @@ export const SETTINGS = [
     { key: "hero_imagem", label: "Imagem de destaque", def: "/img/hero.jpg", image: true },
   ] },
   { group: "Presidência", items: [
-    { key: "presidente_nome", label: "Nome do presidente", def: "" },
-    { key: "presidente_foto", label: "Foto do presidente", def: "", image: true },
+    { key: "presidente_nome", label: "Nome do presidente", def: "Vander Valverde dos Santos" },
+    { key: "presidente_foto", label: "Foto do presidente", def: "/img/presidente.jpg", image: true },
     { key: "presidente_mensagem", label: "Palavra do Presidente", def: "O Muay Thai é muito mais que um esporte. É uma ferramenta de transformação, disciplina e inclusão. Nosso compromisso é fortalecer nossas academias, valorizar nossos professores, apoiar nossos atletas e desenvolver o Muay Thai em todo o estado do Rio de Janeiro.", long: true },
   ] },
   { group: "A Federação", items: [
