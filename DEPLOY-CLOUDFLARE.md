@@ -19,18 +19,18 @@ Por que o plano pago: no plano grátis cada acesso pode usar só 10 milissegundo
 
 ## 2. Ligar o GitHub
 **Workers & Pages → Create → Import a repository** → escolha o repositório (`vander`).
-- **Project name:** `ffmte-site`
+- **Project name:** `vander`
 - **Build command:** `npx opennextjs-cloudflare build`
 - **Deploy command:** `npx wrangler d1 migrations apply ffmte-db --remote && npx opennextjs-cloudflare deploy`
 
 Clique em **Deploy**. O deploy cria as tabelas no D1.
 
 ## 3. Variáveis do site
-No Worker `ffmte-site` → **Settings → Variables and Secrets → Add**:
+No Worker `vander` → **Settings → Variables and Secrets → Add**:
 
 | Variável | Tipo | Valor |
 |---|---|---|
-| `SITE_URL` | Text | `https://ffmte-site.<sua-conta>.workers.dev` (depois, o domínio) |
+| `SITE_URL` | Text | `https://vander.<sua-conta>.workers.dev` (depois, o domínio) |
 | `ADMIN_EMAIL` | Text | e-mail do Vander |
 | `ADMIN_NAME` | Text | nome do Vander |
 | `ADMIN_PASSWORD` | **Secret** | senha provisória (ele troca no 1º acesso) |
@@ -43,7 +43,7 @@ Entrar em `/login` com `ADMIN_EMAIL` e a senha provisória, criar a senha nova e
 ## 5. Domínio
 1. Registre `ffmte.com.br` no https://registro.br.
 2. Na Cloudflare: **Add a site** → `ffmte.com.br` → plano Free. Troque no registro.br os servidores DNS pelos dois que a Cloudflare mostrar.
-3. No Worker `ffmte-site` → **Settings → Domains & Routes → Add → Custom domain** → `www.ffmte.com.br` (e `ffmte.com.br`).
+3. No Worker `vander` → **Settings → Domains & Routes → Add → Custom domain** → `www.ffmte.com.br` (e `ffmte.com.br`).
 4. Atualize `SITE_URL` para o domínio final.
 
 ## Atualizações
