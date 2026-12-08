@@ -18,12 +18,11 @@ Por que o plano pago: no plano grátis cada acesso pode usar só 10 milissegundo
 3. **R2 → Create bucket**, nome `ffmte-uploads`.
 
 ## 2. Ligar o GitHub
-**Workers & Pages → Create → Import a repository** → escolha o repositório (`vander`).
-- **Project name:** `vander`
-- **Build command:** `npx opennextjs-cloudflare build`
-- **Deploy command:** `npx wrangler d1 migrations apply ffmte-db --remote && npx opennextjs-cloudflare deploy`
+**Workers & Pages → Create application → From Git repository** → GitHub → repositório `vander`.
+Pode deixar os comandos no padrão (**Build command** vazio, **Deploy command** `npx wrangler deploy`):
+o próprio `wrangler deploy` roda `scripts/cf-build.mjs`, que cria/atualiza as tabelas no D1 e monta o site.
 
-Clique em **Deploy**. O deploy cria as tabelas no D1.
+Clique em **Deploy**.
 
 ## 3. Variáveis do site
 No Worker `vander` → **Settings → Variables and Secrets → Add**:
@@ -50,7 +49,7 @@ Entrar em `/login` com `ADMIN_EMAIL` e a senha provisória, criar a senha nova e
 Cada alteração enviada ao GitHub publica o site sozinha, e as mudanças do banco (pasta `migrations/`) são aplicadas no deploy.
 
 ## Se o deploy falhar no passo das tabelas
-Se aparecer erro de permissão no `d1 migrations apply`, crie as tabelas pelo painel: **D1 → ffmte-db → Console**, cole o conteúdo de `migrations/0001_inicial.sql` e clique em **Execute**. Depois troque o Deploy command para só `npx opennextjs-cloudflare deploy`.
+Se aparecer erro de permissão no `d1 migrations apply`, crie as tabelas pelo painel: **D1 → ffmte-db → Console**, cole o conteúdo de `migrations/0001_inicial.sql` e clique em **Execute**. Depois tire a linha `d1 migrations apply` de `scripts/cf-build.mjs`.
 
 ## Backup
 O D1 guarda o histórico dos últimos 30 dias (**Time Travel**) e permite voltar o banco a qualquer momento desse período.
