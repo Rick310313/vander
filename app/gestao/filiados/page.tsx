@@ -7,7 +7,7 @@ export default async function P({ searchParams }: { searchParams: Promise<{ q?: 
   await requireModule("usuarios");
   const { q, tipo } = await searchParams;
   const [list, grads, acads] = await Promise.all([
-    db.user.findMany({ where: { role: tipo ? tipo : { in: ["ALUNO", "PROFESSOR"] }, status: { not: "PENDENTE" }, ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }, { cpf: { contains: q.replace(/\D/g, "") || q } }] } : {}) }, include: { academy: true, graduation: true }, orderBy: { name: "asc" }, take: 200 }),
+    db.user.findMany({ where: { role: tipo ? tipo : { in: ["ALUNO", "PROFESSOR"] }, status: { not: "PENDENTE" }, ...(q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }, { cpf: { contains: q.replace(/\D/g, "") || q } }] } : {}) }, include: { academy: true, graduation: true }, orderBy: { name: "asc" }, take: 200 }),
     db.graduation.findMany({ orderBy: { order: "asc" } }),
     db.academy.findMany({ orderBy: { name: "asc" } }),
   ]);

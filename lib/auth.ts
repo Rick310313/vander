@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { db } from "./db";
+import { ensureSetup } from "./setup";
 import { can, type ModuleKey } from "./permissions";
 import { onlyDigits } from "./cpf";
 
@@ -18,6 +19,7 @@ const WINDOW_MIN = 15;
 
 // Entra com CPF (só números ou com pontos) ou com e-mail.
 export async function login(identifier: string, password: string) {
+  await ensureSetup();
   const raw = identifier.toLowerCase().trim();
   const isCpf = !raw.includes("@") && onlyDigits(raw).length === 11;
   const key = isCpf ? onlyDigits(raw) : raw;

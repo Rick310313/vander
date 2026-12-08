@@ -3,6 +3,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { currentUser, homeFor } from "@/lib/auth";
 import { siteUrl } from "@/lib/settings";
+import { ensureSetup } from "@/lib/setup";
 
 export const metadata = {
   metadataBase: new URL(siteUrl()),
@@ -12,7 +13,8 @@ export const metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const u = await currentUser();
+  const u = await currentUser(); // lê cookies primeiro: a página nunca é gerada na hora do build
+  await ensureSetup();
   return (
     <html lang="pt-BR">
       <body>

@@ -1,26 +1,31 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaD1 } from "@prisma/adapter-d1";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-// Na Cloudflare (Workers) cada requisição precisa da sua própria conexão com o banco:
-// o Worker não deixa reaproveitar uma conexão aberta por outra requisição.
-// Fora da Cloudflare (npm run dev / next start) usa um cliente só, como antes.
+// Na Cloudflare o banco é o D1 (binding "DB" em wrangler.jsonc), usado pelo adaptador PrismaD1.
+// Cada requisição usa o seu próprio cliente, porque o Worker não reaproveita objetos de outra requisição.
+// No computador (npm run dev / next start) usa o arquivo SQLite de DATABASE_URL.
 const g = globalThis as unknown as { prisma?: PrismaClient };
 const perRequest = new WeakMap<object, PrismaClient>();
 
-function make() {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+function cf(): { ctx: object; d1: unknown } | null {
+  try {
+    const c = getCloudflareContext();
+    const d1 = (c.env as Record<string, unknown>).DB;
+    return d1 ? { ctx: c.ctx as object, d1 } : null;
+  } catch {
+    return null;
+  }
 }
 
 function client(): PrismaClient {
-  let ctx: object | undefined;
-  try { ctx = getCloudflareContext().ctx as object; } catch { ctx = undefined; }
-  if (ctx && process.env.NODE_ENV === "production") {
-    let c = perRequest.get(ctx);
-    if (!c) { c = make(); perRequest.set(ctx, c); }
-    return c;
+  const c = cf();
+  if (c) {
+    let p = perRequest.get(c.ctx);
+    if (!p) { p = new PrismaClient({ adapter: new PrismaD1(c.d1 as never) }); perRequest.set(c.ctx, p); }
+    return p;
   }
-  return (g.prisma ??= make());
+  return (g.prisma ??= new PrismaClient());
 }
 
 export const db = new Proxy({} as PrismaClient, {

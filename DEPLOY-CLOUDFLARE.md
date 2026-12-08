@@ -1,60 +1,56 @@
 # Como colocar o site da FFMTE na Cloudflare
 
-O site roda no **Cloudflare Workers**, as fotos/logos/PDFs ficam no **Cloudflare R2** e o banco de dados continua na **Neon** (a Cloudflare não tem banco PostgreSQL próprio).
+Tudo fica na Cloudflare: o site roda no **Workers**, o banco de dados é o **D1** e as fotos, logos e PDFs ficam no **R2**.
 
 ## Quanto custa
 | Item | Custo |
 |---|---|
 | Cloudflare Workers **Paid** | US$ 5/mês (~R$ 30) |
-| Cloudflare R2 (fotos e logos) | grátis até 10 GB |
-| Neon (banco de dados) | grátis no começo |
+| D1 (banco de dados) | incluído no plano (5 GB) |
+| R2 (fotos e logos) | grátis até 10 GB |
 | Domínio `.com.br` (registro.br) | ~R$ 40/ano |
 
-Por que o plano pago de US$ 5: no plano grátis cada acesso pode usar só 10 milissegundos de processamento, e a conferência de senha segura do login usa mais que isso. Com o plano grátis o login falharia.
+Por que o plano pago: no plano grátis cada acesso pode usar só 10 milissegundos de processamento, e a conferência segura da senha no login usa mais que isso.
 
-## 1. Código no GitHub
-Crie um repositório **privado** (ex.: `ffmte-site`) e envie esta pasta para ele.
+## 1. Preparar a Cloudflare (uma vez só)
+1. **Workers & Pages → Plans**: assine o **Workers Paid**.
+2. **Storage & Databases → D1 → Create database**, nome `ffmte-db`. Copie o **Database ID** e coloque em `wrangler.jsonc`, no lugar de `COLE_AQUI_O_DATABASE_ID`.
+3. **R2 → Create bucket**, nome `ffmte-uploads`.
 
-## 2. Banco de dados (Neon)
-1. Crie uma conta em https://neon.tech e um projeto (região mais perto do Brasil disponível).
-2. Copie a *connection string* (começa com `postgresql://` e termina com `?sslmode=require`).
+## 2. Ligar o GitHub
+**Workers & Pages → Create → Import a repository** → escolha o repositório (`vander`).
+- **Project name:** `ffmte-site`
+- **Build command:** `npx opennextjs-cloudflare build`
+- **Deploy command:** `npx wrangler d1 migrations apply ffmte-db --remote && npx opennextjs-cloudflare deploy`
 
-## 3. Cloudflare
-1. Crie a conta em https://dash.cloudflare.com e assine **Workers Paid** (Workers & Pages → Plans).
-2. **R2 → Create bucket** com o nome exato `ffmte-uploads`.
-3. **Workers & Pages → Create → Import a repository** → escolha o repositório do GitHub.
-   - **Build command:** `npx prisma migrate deploy && node prisma/setup.mjs && npx opennextjs-cloudflare build`
-   - **Deploy command:** `npx opennextjs-cloudflare deploy`
-   - Em **Build variables**, cadastre `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_NAME`, `ADMIN_PASSWORD` (o build cria as tabelas e a conta do presidente).
-4. Depois do primeiro deploy, no Worker `ffmte-site` → **Settings → Variables and Secrets**, cadastre (marque como *Secret* os que têm senha):
+Clique em **Deploy**. O deploy cria as tabelas no D1.
 
-| Variável | Valor |
-|---|---|
-| `DATABASE_URL` | a connection string da Neon (Secret) |
-| `SITE_URL` | `https://www.ffmte.com.br` (ou o endereço `.workers.dev` até ter o domínio) |
-| `ADMIN_EMAIL` | e-mail do Vander |
-| `ADMIN_NAME` | nome do Vander |
-| `ADMIN_PASSWORD` | senha provisória (Secret; ele troca no 1º acesso) |
+## 3. Variáveis do site
+No Worker `ffmte-site` → **Settings → Variables and Secrets → Add**:
 
-5. Clique em **Deploy** de novo. O site aparece em `https://ffmte-site.<sua-conta>.workers.dev`.
+| Variável | Tipo | Valor |
+|---|---|---|
+| `SITE_URL` | Text | `https://ffmte-site.<sua-conta>.workers.dev` (depois, o domínio) |
+| `ADMIN_EMAIL` | Text | e-mail do Vander |
+| `ADMIN_NAME` | Text | nome do Vander |
+| `ADMIN_PASSWORD` | **Secret** | senha provisória (ele troca no 1º acesso) |
 
-## 4. Domínio
-1. Registre `ffmte.com.br` em https://registro.br.
-2. Na Cloudflare: **Add a site** → `ffmte.com.br` → plano Free. Ela mostra dois *nameservers*.
-3. No registro.br, troque os servidores DNS do domínio por esses dois (pode levar algumas horas).
-4. No Worker `ffmte-site` → **Settings → Domains & Routes → Add → Custom domain** → `www.ffmte.com.br` (e `ffmte.com.br`).
-5. Atualize `SITE_URL` para o domínio final e faça Deploy.
+Salve (**Deploy**). No primeiro acesso ao site ele cria sozinho os níveis de graduação e a conta do presidente.
 
-## 5. Primeiro acesso do Vander
-Igual ao DEPLOY.md: entrar em `/login` com `ADMIN_EMAIL` e a senha provisória, trocar a senha, preencher Configurações do site, Graduações e Academias.
+## 4. Primeiro acesso do Vander
+Entrar em `/login` com `ADMIN_EMAIL` e a senha provisória, criar a senha nova e preencher **Configurações do site**, **Graduações** e **Academias**.
+
+## 5. Domínio
+1. Registre `ffmte.com.br` no https://registro.br.
+2. Na Cloudflare: **Add a site** → `ffmte.com.br` → plano Free. Troque no registro.br os servidores DNS pelos dois que a Cloudflare mostrar.
+3. No Worker `ffmte-site` → **Settings → Domains & Routes → Add → Custom domain** → `www.ffmte.com.br` (e `ffmte.com.br`).
+4. Atualize `SITE_URL` para o domínio final.
 
 ## Atualizações
-Cada alteração enviada ao GitHub publica o site sozinha (o build também aplica as mudanças do banco).
+Cada alteração enviada ao GitHub publica o site sozinha, e as mudanças do banco (pasta `migrations/`) são aplicadas no deploy.
 
-## Testar no computador antes de publicar (opcional)
-```bash
-npm install
-cp .env.example .dev.vars   # ajuste DATABASE_URL
-npm run cf:preview          # abre em http://localhost:8787 já no "simulador" da Cloudflare
-```
-Ou publicar direto do computador: `npx wrangler login` e depois `npm run deploy`.
+## Se o deploy falhar no passo das tabelas
+Se aparecer erro de permissão no `d1 migrations apply`, crie as tabelas pelo painel: **D1 → ffmte-db → Console**, cole o conteúdo de `migrations/0001_inicial.sql` e clique em **Execute**. Depois troque o Deploy command para só `npx opennextjs-cloudflare deploy`.
+
+## Backup
+O D1 guarda o histórico dos últimos 30 dias (**Time Travel**) e permite voltar o banco a qualquer momento desse período.

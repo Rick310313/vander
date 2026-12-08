@@ -2,9 +2,10 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// PostgreSQL (ex.: Neon, Supabase ou Vercel Postgres). Defina DATABASE_URL.
+// Banco SQLite: na Cloudflare é o D1 (binding DB em wrangler.jsonc);
+// no computador (npm run dev) é um arquivo local, DATABASE_URL="file:./dev.db".
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 

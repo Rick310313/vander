@@ -2,8 +2,8 @@
 // Rode: npm run seed:demo
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) {
-  console.error("seed-demo recusado: só roda com banco local (localhost). Ele apaga todos os dados.");
+if (!/^file:|localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) {
+  console.error("seed-demo recusado: só roda com banco local (arquivo ou localhost). Ele apaga todos os dados.");
   process.exit(1);
 }
 const db = new PrismaClient();
