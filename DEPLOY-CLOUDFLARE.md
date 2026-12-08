@@ -20,7 +20,7 @@ Por que o plano pago: no plano grátis cada acesso pode usar só 10 milissegundo
 ## 2. Ligar o GitHub
 **Workers & Pages → Create application → From Git repository** → GitHub → repositório `vander`.
 Pode deixar os comandos no padrão (**Build command** vazio, **Deploy command** `npx wrangler deploy`):
-o próprio `wrangler deploy` roda `scripts/cf-build.mjs`, que cria/atualiza as tabelas no D1 e monta o site.
+o site é montado durante a instalação (`postinstall` → `scripts/cf-build.mjs`) e o `wrangler deploy` só publica. As tabelas do D1 são criadas pelo próprio site no primeiro acesso (`lib/migrate.ts`).
 
 Clique em **Deploy**.
 
@@ -46,10 +46,10 @@ Entrar em `/login` com `ADMIN_EMAIL` e a senha provisória, criar a senha nova e
 4. Atualize `SITE_URL` para o domínio final.
 
 ## Atualizações
-Cada alteração enviada ao GitHub publica o site sozinha, e as mudanças do banco (pasta `migrations/`) são aplicadas no deploy.
+Cada alteração enviada ao GitHub publica o site sozinha, e as mudanças do banco (pasta `migrations/`) são aplicadas pelo site no primeiro acesso depois do deploy. Depois de criar um arquivo novo em `migrations/`, rode `node scripts/gen-migrations.mjs` (o build na Cloudflare também roda).
 
 ## Se o deploy falhar no passo das tabelas
-Se aparecer erro de permissão no `d1 migrations apply`, crie as tabelas pelo painel: **D1 → ffmte-db → Console**, cole o conteúdo de `migrations/0001_inicial.sql` e clique em **Execute**. Depois tire a linha `d1 migrations apply` de `scripts/cf-build.mjs`.
+
 
 ## Backup
 O D1 guarda o histórico dos últimos 30 dias (**Time Travel**) e permite voltar o banco a qualquer momento desse período.

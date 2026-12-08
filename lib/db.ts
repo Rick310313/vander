@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaD1 } from "@prisma/adapter-d1";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { migrateD1 } from "./migrate";
 
 // Na Cloudflare o banco é o D1 (binding "DB" em wrangler.jsonc), usado pelo adaptador PrismaD1.
 // Cada requisição usa o seu próprio cliente, porque o Worker não reaproveita objetos de outra requisição.
@@ -22,7 +23,13 @@ function client(): PrismaClient {
   const c = cf();
   if (c) {
     let p = perRequest.get(c.ctx);
-    if (!p) { p = new PrismaClient({ adapter: new PrismaD1(c.d1 as never) }); perRequest.set(c.ctx, p); }
+    if (!p) {
+      // Toda consulta espera o banco estar com as tabelas criadas (só demora no primeiro acesso).
+      p = new PrismaClient({ adapter: new PrismaD1(c.d1 as never) }).$extends({
+        query: { async $allOperations({ args, query }) { await migrateD1(); return query(args); } },
+      }) as unknown as PrismaClient;
+      perRequest.set(c.ctx, p);
+    }
     return p;
   }
   return (g.prisma ??= new PrismaClient());

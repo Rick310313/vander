@@ -6,7 +6,7 @@
     "build": "next build",
     "db:local": "prisma db push --skip-generate",
     "seed:demo": "node prisma/seed-demo.mjs",
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && node scripts/cf-build.mjs",
     "db:migrate:local": "wrangler d1 migrations apply ffmte-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply ffmte-db --remote",
     "cf:build": "opennextjs-cloudflare build",
